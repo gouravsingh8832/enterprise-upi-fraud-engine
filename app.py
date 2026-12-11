@@ -309,7 +309,7 @@ with tab1:
             text=[f"  +{v:.1f}% Risk" if v > 0 else f"-{abs(v):.1f}% Safe  " for v in contrib_df["ImpactPct"]],
             textposition="outside",
             textfont=dict(size=14, color="#F8FAFC"),
-            cliponaxis=False,
+            cliponaxis=False, hovertemplate="<b>%{y}</b><br>Decision Impact: <b>%{text}</b><extra></extra>",
         )
     )
     fig_shap.add_vline(x=0, line_width=2, line_color="#64748B")
@@ -335,7 +335,7 @@ with tab1:
             tickfont=dict(size=14, color="#F8FAFC"),
         ),
     )
-    st.plotly_chart(fig_shap, width="stretch", config={"staticPlot": True})
+    st.plotly_chart(fig_shap, width="stretch", config={"displayModeBar": False, "scrollZoom": False})
 
 with tab2:
     st.subheader("Warehouse Fraud Intelligence (6,362,620 Transactions)")
