@@ -1,0 +1,13 @@
+﻿pandas
+numpy
+duckdb
+lightgbm
+scikit-learn
+shap
+streamlit
+matplotlib
+joblib
+fastapi
+uvicorn
+pytest
+httpx
