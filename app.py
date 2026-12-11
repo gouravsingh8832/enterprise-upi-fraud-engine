@@ -15,33 +15,33 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Custom FinTech Styling
 st.markdown(
     '''
     <style>
-    .block-container { padding-top: 1.5rem; padding-bottom: 2rem; }
+    .block-container { padding-top: 1.4rem; padding-bottom: 2rem; }
     .decision-card {
-        padding: 1.25rem 1.5rem;
+        padding: 1.2rem 1.4rem;
         border-radius: 12px;
+        border: 1px solid #1F2937;
         border-left: 6px solid;
-        background-color: #111827;
+        background: linear-gradient(135deg, #111827 0%, #0F172A 100%);
         margin-bottom: 1rem;
     }
     .reason-badge {
         display: inline-block;
         padding: 0.35rem 0.75rem;
-        margin: 0.25rem 0.4rem 0.25rem 0;
+        margin: 0.25rem 0.4rem 0.35rem 0;
         border-radius: 6px;
-        font-size: 0.85rem;
+        font-size: 0.82rem;
         font-weight: 600;
-        background-color: #1F2937;
-        color: #F9FAFB;
-        border: 1px solid #374151;
+        background-color: #1E293B;
+        color: #F8FAFC;
+        border: 1px solid #334155;
     }
     div[data-testid="stMetric"] {
         background-color: #111827;
         border: 1px solid #1F2937;
-        padding: 0.9rem 1.1rem;
+        padding: 0.85rem 1rem;
         border-radius: 10px;
     }
     </style>
@@ -69,10 +69,34 @@ def load_kpi_data():
     return None
 
 
+def format_feature_label(col_name, val):
+    mapping = {
+        "orig_drain_ratio": f"Sender Wallet Drain ({val:.0%})",
+        "amount": f"Transfer Amount (₹{val:,.0f})",
+        "oldbalanceOrg": f"Sender Pre-Txn Balance (₹{val:,.0f})",
+        "newbalanceOrig": f"Sender Post-Txn Balance (₹{val:,.0f})",
+        "oldbalanceDest": f"Receiver Pre-Txn Balance (₹{val:,.0f})",
+        "newbalanceDest": f"Receiver Post-Txn Balance (₹{val:,.0f})",
+        "hour_of_day": f"Transaction Hour ({int(val):02d}:00)",
+        "is_off_hours": f"Off-Peak Midnight Window ({'Yes' if val == 1 else 'No'})",
+        "is_zero_dest_bal": f"Zero-Balance Receiver ({'Yes' if val == 1 else 'No'})",
+        "is_exact_drain": f"Exact Account Emptied ({'Yes' if val == 1 else 'No'})",
+        "dest_is_merchant": f"Merchant Account ({'Yes' if val == 1 else 'No'})",
+        "orig_balance_diff": f"Sender Ledger Delta (₹{val:,.0f})",
+        "dest_balance_diff": f"Receiver Ledger Delta (₹{val:,.0f})",
+        "orig_error_bal": f"Sender Ledger Discrepancy (₹{val:,.0f})",
+        "dest_error_bal": f"Receiver Ledger Discrepancy (₹{val:,.0f})",
+        "amount_to_old_orig_ratio": f"Amount-to-Balance Ratio ({val:.2f}x)",
+    }
+    if col_name in mapping:
+        return mapping[col_name]
+    clean = col_name.replace("_", " ").title()
+    return f"{clean} ({val:.2f})" if isinstance(val, float) else f"{clean} ({val})"
+
+
 pipeline, feature_engineer, model, explainer, OPTIMAL_THRESHOLD = load_artifacts()
 kpi_df = load_kpi_data()
 
-# Sidebar Architecture & Model Telemetry
 with st.sidebar:
     st.markdown("## 🛡️ Risk Engine Telemetry")
     st.caption("Production Architecture & SLA Specs")
@@ -87,15 +111,11 @@ with st.sidebar:
     st.divider()
     st.caption("Built by Gourav Singh | Open-Source FinTech Stack")
 
-# Header
 st.title("Enterprise UPI & Digital Payment Fraud Risk Engine")
 st.caption("Real-Time ML Scoring, Cost-Matrix Decisioning & Explainable AI (SHAP) Operations Console")
 
 tab1, tab2 = st.tabs(["⚡ Live Transaction Simulator & Explainability", "📊 Executive Fraud Analytics (6.36M Txns)"])
 
-# ==========================================
-# TAB 1: LIVE SIMULATOR & SHAP EXPLAINABILITY
-# ==========================================
 with tab1:
     st.markdown("#### Quick Demo Scenarios (One-Click Presets)")
     p1, p2, p3 = st.columns(3)
@@ -111,7 +131,7 @@ with tab1:
             "new_dest": 0.0,
         }
 
-    if p1.button("🟢 Normal Daytime UPI (₹850)", width='stretch'):
+    if p1.button("🟢 Normal Daytime UPI (₹850)", width="stretch"):
         st.session_state.preset = {
             "tx_type": "TRANSFER",
             "hour": 14,
@@ -121,7 +141,7 @@ with tab1:
             "old_dest": 12000.0,
             "new_dest": 12850.0,
         }
-    if p2.button("🟡 High-Value Evening Transfer (₹45,000)", width='stretch'):
+    if p2.button("🟡 High-Value Evening Transfer (₹45,000)", width="stretch"):
         st.session_state.preset = {
             "tx_type": "CASH_OUT",
             "hour": 21,
@@ -131,7 +151,7 @@ with tab1:
             "old_dest": 5000.0,
             "new_dest": 50000.0,
         }
-    if p3.button("🔴 Midnight Account Drain (₹1,50,000)", width='stretch'):
+    if p3.button("🔴 Midnight Account Drain (₹1,50,000)", width="stretch"):
         st.session_state.preset = {
             "tx_type": "TRANSFER",
             "hour": 4,
@@ -143,7 +163,7 @@ with tab1:
         }
 
     st.divider()
-    left_col, right_col = st.columns([1, 1.35], gap="large")
+    left_col, right_col = st.columns([1, 1.4], gap="large")
 
     with left_col:
         st.subheader("Transaction Payload")
@@ -164,7 +184,6 @@ with tab1:
         old_dest = c3.number_input("Receiver Old Balance (₹)", min_value=0.0, value=float(pr["old_dest"]), step=1000.0)
         new_dest = c4.number_input("Receiver New Balance (₹)", min_value=0.0, value=float(pr["new_dest"]), step=1000.0)
 
-    # Real-Time Scoring Execution
     t0 = time.perf_counter()
     raw_df = pd.DataFrame([{
         "step": hour_of_day if hour_of_day > 0 else 24,
@@ -173,7 +192,9 @@ with tab1:
         "oldbalanceOrg": old_orig,
         "newbalanceOrig": new_orig,
         "oldbalanceDest": old_dest,
-        "newbalanceDest": new_dest, "nameOrig": "C100000001", "nameDest": "C200000002",
+        "newbalanceDest": new_dest,
+        "nameOrig": "C100000001",
+        "nameDest": "C200000002",
     }])
 
     prob = float(pipeline.predict_proba(raw_df)[0][1])
@@ -194,12 +215,34 @@ with tab1:
 
     with right_col:
         st.subheader("Real-Time Risk Verdict")
+        review_cutoff = OPTIMAL_THRESHOLD * 0.6
+        marker_pct = min(max(prob * 100, 1.5), 98.5)
+        block_pct = OPTIMAL_THRESHOLD * 100
+        review_pct = review_cutoff * 100
+
         st.markdown(
             f'''
             <div class="decision-card" style="border-left-color: {badge_color};">
-                <div style="font-size: 0.85rem; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.05em;">Automated Decision</div>
-                <div style="font-size: 2rem; font-weight: 800; color: {badge_color}; margin: 0.2rem 0;">{decision}</div>
-                <div style="font-size: 0.95rem; color: #D1D5DB;">{subtitle}</div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-size: 0.78rem; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.06em;">Automated Policy Decision</div>
+                        <div style="font-size: 1.9rem; font-weight: 800; color: {badge_color}; line-height: 1.2; margin: 0.2rem 0;">{decision}</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size: 0.78rem; color: #94A3B8; text-transform: uppercase;">Risk Score</div>
+                        <div style="font-size: 1.6rem; font-weight: 700; color: #F8FAFC;">{prob:.2%}</div>
+                    </div>
+                </div>
+                <div style="font-size: 0.9rem; color: #CBD5E1; margin-bottom: 0.85rem;">{subtitle}</div>
+                <div style="position:relative; height:10px; border-radius:999px; background: linear-gradient(90deg, #10B981 0%, #10B981 {review_pct}%, #F59E0B {review_pct}%, #F59E0B {block_pct}%, #EF4444 {block_pct}%, #EF4444 100%);">
+                    <div style="position:absolute; top:-4px; left:{marker_pct}%; transform:translateX(-50%); width:18px; height:18px; border-radius:50%; background:#FFFFFF; border:3px solid {badge_color}; box-shadow:0 0 8px rgba(0,0,0,0.8);"></div>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:#94A3B8; margin-top:0.35rem;">
+                    <span>0% Safe</span>
+                    <span>Review ({review_cutoff:.1%})</span>
+                    <span>Block ({OPTIMAL_THRESHOLD:.1%})</span>
+                    <span>100% Fraud</span>
+                </div>
             </div>
             ''',
             unsafe_allow_html=True,
@@ -207,7 +250,7 @@ with tab1:
 
         m1, m2, m3 = st.columns(3)
         m1.metric("Fraud Probability", f"{prob:.2%}")
-        m2.metric("Policy Threshold", f"{OPTIMAL_THRESHOLD:.1%}")
+        m2.metric("Policy Cutoff", f"{OPTIMAL_THRESHOLD:.1%}")
         m3.metric("Inference Latency", f"{latency_ms:.1f} ms")
 
         # Engineered features & SHAP attribution
@@ -236,39 +279,58 @@ with tab1:
         badges_html = "".join([f'<span class="reason-badge">{rc}</span>' for rc in reason_codes])
         st.markdown(badges_html, unsafe_allow_html=True)
 
-        # Clean Horizontal SHAP Impact Chart (No Text Overlap)
+        # Clean, Proportional SHAP Feature Attribution Chart
         st.markdown("#### Feature Risk Drivers (SHAP Attribution)")
-        contrib_df = pd.DataFrame({
-            "Feature": X_feat.columns,
-            "Impact": sv,
-            "AbsImpact": np.abs(sv),
-        }).sort_values("AbsImpact", ascending=True).tail(8)
+        total_abs = np.sum(np.abs(sv)) + 1e-9
+        rel_impact_pct = (sv / total_abs) * 100.0
+        row_vals = X_feat.iloc[0].to_dict()
+        readable_labels = [format_feature_label(col, row_vals[col]) for col in X_feat.columns]
 
-        colors = ["#EF4444" if val > 0 else "#10B981" for val in contrib_df["Impact"]]
+        contrib_df = pd.DataFrame({
+            "Label": readable_labels,
+            "ImpactPct": rel_impact_pct,
+            "RawSHAP": sv,
+            "AbsImpact": np.abs(rel_impact_pct),
+        }).sort_values("AbsImpact", ascending=True).tail(7)
+
+        max_span = max(float(contrib_df["AbsImpact"].max()) * 1.32, 15.0)
+        bar_colors = ["#EF4444" if v > 0 else "#10B981" for v in contrib_df["ImpactPct"]]
+
         fig_shap = go.Figure(
             go.Bar(
-                x=contrib_df["Impact"],
-                y=contrib_df["Feature"],
+                x=contrib_df["ImpactPct"],
+                y=contrib_df["Label"],
                 orientation="h",
-                marker_color=colors,
-                text=[f"{val:+.2f}" for val in contrib_df["Impact"]],
+                width=0.62,
+                marker=dict(color=bar_colors, line=dict(width=0)),
+                text=[f" {v:+.1f}%" if v > 0 else f"{v:+.1f}% " for v in contrib_df["ImpactPct"]],
                 textposition="outside",
+                cliponaxis=False,
+                hovertemplate="<b>%{y}</b><br>Relative Risk Share: %{x:+.1f}%<br>Log-Odds Impact: %{customdata:+.3f}<extra></extra>",
+                customdata=contrib_df["RawSHAP"],
             )
         )
+        fig_shap.add_vline(x=0, line_width=1.5, line_color="#475569")
         fig_shap.update_layout(
-            height=330,
-            margin=dict(l=10, r=45, t=10, b=10),
+            height=340,
+            margin=dict(l=10, r=55, t=12, b=35),
             paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#E5E7EB", size=12),
-            xaxis=dict(title="Log-Odds Risk Contribution (Red = Increases Risk, Green = Reduces Risk)", gridcolor="#1F2937", zerolinecolor="#4B5563"),
-            yaxis=dict(title=""),
+            plot_bgcolor="rgba(15, 23, 42, 0.45)",
+            font=dict(color="#E2E8F0", size=12),
+            xaxis=dict(
+                title="Share of Decision Impact (Red = Risk Driver | Green = Safety Factor)",
+                range=[-max_span, max_span],
+                ticksuffix="%",
+                gridcolor="#1E293B",
+                zeroline=False,
+            ),
+            yaxis=dict(
+                title="",
+                tickfont=dict(size=12, color="#F1F5F9"),
+            ),
         )
-        st.plotly_chart(fig_shap, width='stretch')
+        st.plotly_chart(fig_shap, width="stretch", config={"displayModeBar": False})
 
-# ==========================================
-# TAB 2: EXECUTIVE FRAUD ANALYTICS
-# ==========================================
 with tab2:
     st.subheader("Warehouse Fraud Intelligence (6,362,620 Transactions)")
     k1, k2, k3, k4 = st.columns(4)
@@ -304,16 +366,16 @@ with tab2:
             title="Hourly Transaction Traffic vs. Fraud Rate Surge (24-Hour Cycle)",
             height=430,
             paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#E5E7EB"),
+            plot_bgcolor="rgba(15, 23, 42, 0.45)",
+            font=dict(color="#E2E8F0"),
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            xaxis=dict(title="Hour of Day (0 – 23)", dtick=1, gridcolor="#1F2937"),
+            xaxis=dict(title="Hour of Day (0 – 23)", dtick=1, gridcolor="#1E293B"),
         )
-        fig_hourly.update_yaxes(title_text="Transaction Count", secondary_y=False, gridcolor="#1F2937")
+        fig_hourly.update_yaxes(title_text="Transaction Count", secondary_y=False, gridcolor="#1E293B")
         fig_hourly.update_yaxes(title_text="Fraud Concentration (%)", secondary_y=True, showgrid=False)
-        st.plotly_chart(fig_hourly, width='stretch')
+        st.plotly_chart(fig_hourly, width="stretch", config={"displayModeBar": False})
 
         with st.expander("View Underlying Hourly Warehouse KPI Table"):
-            st.dataframe(kpi_df, width='stretch')
+            st.dataframe(kpi_df, width="stretch")
     else:
         st.warning("Run python src/run_sql_report.py to generate data/processed/hourly_kpi_summary.csv.")
