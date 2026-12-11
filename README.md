@@ -1,5 +1,8 @@
 ﻿# Enterprise UPI & Digital Payment Fraud Risk Engine
 
+**[🚀 Launch Live Risk Operations Dashboard](https://enterprise-upi-fraud-engine-ffgtxpuisbjtzsyovgmkq2.streamlit.app/)** | **[📂 GitHub Repository](https://github.com/gouravsingh8832/enterprise-upi-fraud-engine)**
+
+
 An end-to-end, low-latency fraud detection and risk operations system built on **6.36 million+ digital payment transactions** (PaySim). Designed to mirror production FinTech risk infrastructure—combining SQL warehouse analytics, strict schema validation, cost-matrix threshold optimization, a sub-50ms FastAPI scoring service, and a live SHAP explainability dashboard.
 
 ---
@@ -55,7 +58,7 @@ An end-to-end, low-latency fraud detection and risk operations system built on *
 
 ## Quickstart (Run Locally)
     # 1. Clone and activate virtual environment
-    git clone [https://github.com/](https://github.com/)<your-username>/enterprise-upi-fraud-engine.git
+    git clone [https://github.com/](https://github.com/)gouravsingh8832/enterprise-upi-fraud-engine.git
     cd enterprise-upi-fraud-engine
     python -m venv venv
     venv\Scripts\activate
@@ -69,3 +72,4 @@ An end-to-end, low-latency fraud detection and risk operations system built on *
 
     # 4. Run Automated Tests
     python -m pytest -v
+
