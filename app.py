@@ -18,9 +18,9 @@ st.set_page_config(
 st.markdown(
     '''
     <style>
-    .block-container { padding-top: 1.4rem; padding-bottom: 2rem; }
+    .block-container { padding-top: 1.4rem; padding-bottom: 2.5rem; }
     .decision-card {
-        padding: 1.2rem 1.4rem;
+        padding: 1.3rem 1.5rem;
         border-radius: 12px;
         border: 1px solid #1F2937;
         border-left: 6px solid;
@@ -29,10 +29,10 @@ st.markdown(
     }
     .reason-badge {
         display: inline-block;
-        padding: 0.35rem 0.75rem;
-        margin: 0.25rem 0.4rem 0.35rem 0;
+        padding: 0.4rem 0.8rem;
+        margin: 0.25rem 0.45rem 0.35rem 0;
         border-radius: 6px;
-        font-size: 0.82rem;
+        font-size: 0.85rem;
         font-weight: 600;
         background-color: #1E293B;
         color: #F8FAFC;
@@ -163,10 +163,10 @@ with tab1:
         }
 
     st.divider()
-    left_col, right_col = st.columns([1, 1.4], gap="large")
+    left_col, right_col = st.columns([1.05, 1.15], gap="large")
 
     with left_col:
-        st.subheader("Transaction Payload")
+        st.subheader("1. Transaction Payload")
         pr = st.session_state.preset
         tx_type = st.selectbox(
             "Payment Channel",
@@ -214,7 +214,7 @@ with tab1:
         subtitle = "Transaction behavior aligns with legitimate customer baseline."
 
     with right_col:
-        st.subheader("Real-Time Risk Verdict")
+        st.subheader("2. Real-Time Risk Verdict")
         review_cutoff = OPTIMAL_THRESHOLD * 0.6
         marker_pct = min(max(prob * 100, 1.5), 98.5)
         block_pct = OPTIMAL_THRESHOLD * 100
@@ -226,18 +226,18 @@ with tab1:
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                     <div>
                         <div style="font-size: 0.78rem; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.06em;">Automated Policy Decision</div>
-                        <div style="font-size: 1.9rem; font-weight: 800; color: {badge_color}; line-height: 1.2; margin: 0.2rem 0;">{decision}</div>
+                        <div style="font-size: 2.1rem; font-weight: 800; color: {badge_color}; line-height: 1.2; margin: 0.25rem 0;">{decision}</div>
                     </div>
                     <div style="text-align:right;">
                         <div style="font-size: 0.78rem; color: #94A3B8; text-transform: uppercase;">Risk Score</div>
-                        <div style="font-size: 1.6rem; font-weight: 700; color: #F8FAFC;">{prob:.2%}</div>
+                        <div style="font-size: 1.8rem; font-weight: 700; color: #F8FAFC;">{prob:.2%}</div>
                     </div>
                 </div>
-                <div style="font-size: 0.9rem; color: #CBD5E1; margin-bottom: 0.85rem;">{subtitle}</div>
-                <div style="position:relative; height:10px; border-radius:999px; background: linear-gradient(90deg, #10B981 0%, #10B981 {review_pct}%, #F59E0B {review_pct}%, #F59E0B {block_pct}%, #EF4444 {block_pct}%, #EF4444 100%);">
-                    <div style="position:absolute; top:-4px; left:{marker_pct}%; transform:translateX(-50%); width:18px; height:18px; border-radius:50%; background:#FFFFFF; border:3px solid {badge_color}; box-shadow:0 0 8px rgba(0,0,0,0.8);"></div>
+                <div style="font-size: 0.95rem; color: #CBD5E1; margin-bottom: 1rem;">{subtitle}</div>
+                <div style="position:relative; height:12px; border-radius:999px; background: linear-gradient(90deg, #10B981 0%, #10B981 {review_pct}%, #F59E0B {review_pct}%, #F59E0B {block_pct}%, #EF4444 {block_pct}%, #EF4444 100%);">
+                    <div style="position:absolute; top:-4px; left:{marker_pct}%; transform:translateX(-50%); width:20px; height:20px; border-radius:50%; background:#FFFFFF; border:3px solid {badge_color}; box-shadow:0 0 8px rgba(0,0,0,0.8);"></div>
                 </div>
-                <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:#94A3B8; margin-top:0.35rem;">
+                <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#94A3B8; margin-top:0.4rem;">
                     <span>0% Safe</span>
                     <span>Review ({review_cutoff:.1%})</span>
                     <span>Block ({OPTIMAL_THRESHOLD:.1%})</span>
@@ -253,15 +253,6 @@ with tab1:
         m2.metric("Policy Cutoff", f"{OPTIMAL_THRESHOLD:.1%}")
         m3.metric("Inference Latency", f"{latency_ms:.1f} ms")
 
-        # Engineered features & SHAP attribution
-        X_feat = feature_engineer.transform(raw_df)
-        shap_vals = explainer.shap_values(X_feat)
-        if isinstance(shap_vals, list):
-            sv = np.array(shap_vals[1][0], dtype=float)
-        else:
-            sv = np.array(shap_vals[0], dtype=float)
-
-        # Plain-English Compliance Reason Codes
         reason_codes = []
         drain_ratio = amount / (old_orig + 1e-5) if old_orig > 0 else 0.0
         if drain_ratio >= 0.90:
@@ -275,61 +266,76 @@ with tab1:
         if not reason_codes:
             reason_codes.append("RC00: Normal Account & Temporal Profile")
 
-        st.markdown("**Triggered Banking Reason Codes**")
+        st.markdown("**Triggered Banking Compliance Reason Codes**")
         badges_html = "".join([f'<span class="reason-badge">{rc}</span>' for rc in reason_codes])
         st.markdown(badges_html, unsafe_allow_html=True)
 
-        # Clean, Proportional SHAP Feature Attribution Chart
-        st.markdown("#### Feature Risk Drivers (SHAP Attribution)")
-        total_abs = np.sum(np.abs(sv)) + 1e-9
-        rel_impact_pct = (sv / total_abs) * 100.0
-        row_vals = X_feat.iloc[0].to_dict()
-        readable_labels = [format_feature_label(col, row_vals[col]) for col in X_feat.columns]
+    # =========================================================================
+    # FULL-WIDTH SECTION 3: LARGE, SCROLL-LOCKED SHAP EXPLAINABILITY PANEL
+    # =========================================================================
+    st.divider()
+    st.subheader("3. Model Explainability — Top Risk & Safety Drivers (SHAP)")
+    st.caption("Full-width feature attribution showing exactly why the LightGBM risk engine scored this transaction the way it did.")
 
-        contrib_df = pd.DataFrame({
-            "Label": readable_labels,
-            "ImpactPct": rel_impact_pct,
-            "RawSHAP": sv,
-            "AbsImpact": np.abs(rel_impact_pct),
-        }).sort_values("AbsImpact", ascending=True).tail(7)
+    X_feat = feature_engineer.transform(raw_df)
+    shap_vals = explainer.shap_values(X_feat)
+    if isinstance(shap_vals, list):
+        sv = np.array(shap_vals[1][0], dtype=float)
+    else:
+        sv = np.array(shap_vals[0], dtype=float)
 
-        max_span = max(float(contrib_df["AbsImpact"].max()) * 1.32, 15.0)
-        bar_colors = ["#EF4444" if v > 0 else "#10B981" for v in contrib_df["ImpactPct"]]
+    total_abs = np.sum(np.abs(sv)) + 1e-9
+    rel_impact_pct = (sv / total_abs) * 100.0
+    row_vals = X_feat.iloc[0].to_dict()
+    readable_labels = [format_feature_label(col, row_vals[col]) for col in X_feat.columns]
 
-        fig_shap = go.Figure(
-            go.Bar(
-                x=contrib_df["ImpactPct"],
-                y=contrib_df["Label"],
-                orientation="h",
-                width=0.62,
-                marker=dict(color=bar_colors, line=dict(width=0)),
-                text=[f" {v:+.1f}%" if v > 0 else f"{v:+.1f}% " for v in contrib_df["ImpactPct"]],
-                textposition="outside",
-                cliponaxis=False,
-                hovertemplate="<b>%{y}</b><br>Relative Risk Share: %{x:+.1f}%<br>Log-Odds Impact: %{customdata:+.3f}<extra></extra>",
-                customdata=contrib_df["RawSHAP"],
-            )
+    contrib_df = pd.DataFrame({
+        "Label": readable_labels,
+        "ImpactPct": rel_impact_pct,
+        "RawSHAP": sv,
+        "AbsImpact": np.abs(rel_impact_pct),
+    }).sort_values("AbsImpact", ascending=True).tail(6)
+
+    max_span = max(float(contrib_df["AbsImpact"].max()) * 1.28, 20.0)
+    bar_colors = ["#EF4444" if v > 0 else "#10B981" for v in contrib_df["ImpactPct"]]
+
+    fig_shap = go.Figure(
+        go.Bar(
+            x=contrib_df["ImpactPct"],
+            y=contrib_df["Label"],
+            orientation="h",
+            width=0.58,
+            marker=dict(color=bar_colors, line=dict(width=0)),
+            text=[f"  +{v:.1f}% Risk" if v > 0 else f"-{abs(v):.1f}% Safe  " for v in contrib_df["ImpactPct"]],
+            textposition="outside",
+            textfont=dict(size=14, color="#F8FAFC"),
+            cliponaxis=False,
         )
-        fig_shap.add_vline(x=0, line_width=1.5, line_color="#475569")
-        fig_shap.update_layout(
-            height=340,
-            margin=dict(l=10, r=55, t=12, b=35),
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(15, 23, 42, 0.45)",
-            font=dict(color="#E2E8F0", size=12),
-            xaxis=dict(
-                title="Share of Decision Impact (Red = Risk Driver | Green = Safety Factor)",
-                range=[-max_span, max_span],
-                ticksuffix="%",
-                gridcolor="#1E293B",
-                zeroline=False,
-            ),
-            yaxis=dict(
-                title="",
-                tickfont=dict(size=12, color="#F1F5F9"),
-            ),
-        )
-        st.plotly_chart(fig_shap, width="stretch", config={"displayModeBar": False})
+    )
+    fig_shap.add_vline(x=0, line_width=2, line_color="#64748B")
+    fig_shap.update_layout(
+        height=430,
+        margin=dict(l=20, r=110, t=20, b=45),
+        paper_bgcolor="#0F172A",
+        plot_bgcolor="#111827",
+        font=dict(color="#F1F5F9", size=14),
+        dragmode=False,
+        xaxis=dict(
+            title="Decision Impact Share (← Reduces Fraud Risk | Increases Fraud Risk →)",
+            range=[-max_span, max_span],
+            ticksuffix="%",
+            gridcolor="#1E293B",
+            zeroline=False,
+            fixedrange=True,
+            tickfont=dict(size=13),
+        ),
+        yaxis=dict(
+            title="",
+            fixedrange=True,
+            tickfont=dict(size=14, color="#F8FAFC"),
+        ),
+    )
+    st.plotly_chart(fig_shap, width="stretch", config={"staticPlot": True})
 
 with tab2:
     st.subheader("Warehouse Fraud Intelligence (6,362,620 Transactions)")
@@ -364,15 +370,15 @@ with tab2:
         )
         fig_hourly.update_layout(
             title="Hourly Transaction Traffic vs. Fraud Rate Surge (24-Hour Cycle)",
-            height=430,
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(15, 23, 42, 0.45)",
-            font=dict(color="#E2E8F0"),
+            height=450,
+            paper_bgcolor="#0F172A",
+            plot_bgcolor="#111827",
+            font=dict(color="#E2E8F0", size=13),
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            xaxis=dict(title="Hour of Day (0 – 23)", dtick=1, gridcolor="#1E293B"),
+            xaxis=dict(title="Hour of Day (0 – 23)", dtick=1, gridcolor="#1E293B", fixedrange=True),
         )
-        fig_hourly.update_yaxes(title_text="Transaction Count", secondary_y=False, gridcolor="#1E293B")
-        fig_hourly.update_yaxes(title_text="Fraud Concentration (%)", secondary_y=True, showgrid=False)
+        fig_hourly.update_yaxes(title_text="Transaction Count", secondary_y=False, gridcolor="#1E293B", fixedrange=True)
+        fig_hourly.update_yaxes(title_text="Fraud Concentration (%)", secondary_y=True, showgrid=False, fixedrange=True)
         st.plotly_chart(fig_hourly, width="stretch", config={"displayModeBar": False})
 
         with st.expander("View Underlying Hourly Warehouse KPI Table"):
